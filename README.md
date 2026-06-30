@@ -1,21 +1,38 @@
 # Mnemo
 
-Portable persistent-memory templates for [Claude Code](https://claude.com/claude-code).
+Portable persistent-memory templates for coding agents. Named after
+**Mnemosyne**, the Greek goddess of memory.
 
-Named after **Mnemosyne**, the Greek goddess of memory. Mnemo gives an agent a
-simple, file-based project memory: a record of what was built (`dev-log/`) and
-what's planned for later (`plans/`). All paths are **relative to the project
-root**, so the same templates drop into any project unchanged.
+Mnemo gives an agent a simple, file-based project memory: a record of what was
+built (`dev-log/`) and what's planned for later (`plans/`). All paths are
+**relative to the project root**, so the same templates drop into any project
+unchanged.
+
+Currently supports:
+
+| Agent | Commands | Skill |
+|-------|----------|-------|
+| [Claude Code](https://claude.com/claude-code) | `claude/commands/` | `claude/skills/project-memory/` |
+| [opencode](https://opencode.ai) | `opencode/command/` | `opencode/skills/project-memory/` |
 
 ## What's inside
 
 ```
-commands/                  # global slash commands (manual triggers)
-  create-dev-log.md        #   /create-dev-log  → save knowledge to dev-log/
-  read-dev-log.md          #   /read-dev-log    → load dev-log/ into context
-  create-plan.md           #   /create-plan     → write a plan to plans/
-skills/
-  project-memory/SKILL.md  # local skill (auto): read before work, offer save at end
+claude/
+  commands/                          # Claude Code slash commands
+    create-dev-log.md                #   /create-dev-log  → save knowledge to dev-log/
+    read-dev-log.md                  #   /read-dev-log    → load dev-log/ into context
+    create-plan.md                   #   /create-plan     → write a plan to plans/
+  skills/
+    project-memory/SKILL.md          # Claude Code skill (auto): read before work, offer save at end
+
+opencode/
+  command/                           # opencode commands (template + $ARGUMENTS)
+    create-dev-log.md
+    read-dev-log.md
+    create-plan.md
+  skills/
+    project-memory/SKILL.md          # opencode skill (auto): same proactive memory
 ```
 
 Two ways to use the same idea:
@@ -39,21 +56,50 @@ Memory is **local to each project on purpose** — not every folder wants it. If
 
 ## Install
 
+### Claude Code
+
 **Global commands** (available in all projects):
 
 ```bash
-cp commands/*.md ~/.claude/commands/
+cp claude/commands/*.md ~/.claude/commands/
 ```
 
 **Local skill** (per project that should have auto-memory):
 
 ```bash
 mkdir -p <project>/.claude/skills
-cp -r skills/project-memory <project>/.claude/skills/
+cp -r claude/skills/project-memory <project>/.claude/skills/
 ```
 
 Then in that project: `/create-plan`, `/create-dev-log`, `/read-dev-log`, or just
 let the skill act automatically.
+
+### opencode
+
+**Global commands** (available in all projects):
+
+```bash
+mkdir -p ~/.config/opencode/command
+cp opencode/command/*.md ~/.config/opencode/command/
+```
+
+**Global skill** (proactive memory in every project):
+
+```bash
+mkdir -p ~/.config/opencode/skills
+cp -r opencode/skills/project-memory ~/.config/opencode/skills/
+```
+
+> **Note:** opencode loads config once at startup. After installing, **restart
+> opencode** for new commands/skills to take effect.
+
+Then in any project: `/create-plan`, `/create-dev-log`, `/read-dev-log`, or let
+the skill act automatically.
+
+**opencode command differences.** opencode commands use a `template` body (the
+prompt that runs) with `$ARGUMENTS` for user input, plus an `agent:` frontmatter
+field that routes the command to a built-in mode (`build` for work, `plan` for
+planning).
 
 ## License
 
