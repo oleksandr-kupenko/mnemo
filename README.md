@@ -10,10 +10,11 @@ unchanged.
 
 Currently supports:
 
-| Agent | Commands | Skill |
-|-------|----------|-------|
+| Agent | Manual triggers | Proactive skill |
+|-------|-----------------|-----------------|
 | [Claude Code](https://claude.com/claude-code) | `claude/commands/` | `claude/skills/project-memory/` |
 | [opencode](https://opencode.ai) | `opencode/command/` | `opencode/skills/project-memory/` |
+| [Cursor](https://cursor.com) | `cursor/skills/*` (command-skills) | `cursor/skills/project-memory/` |
 
 ## What's inside
 
@@ -27,21 +28,29 @@ claude/
     project-memory/SKILL.md          # Claude Code skill (auto): read before work, offer save at end
 
 opencode/
-  command/                           # opencode commands (template + $ARGUMENTS)
+  command/                           # opencode commands (template body + $ARGUMENTS)
     create-dev-log.md
     read-dev-log.md
     create-plan.md
   skills/
     project-memory/SKILL.md          # opencode skill (auto): same proactive memory
+
+cursor/
+  skills/
+    create-dev-log/SKILL.md          # command-skill (/create-dev-log)
+    create-plan/SKILL.md             # command-skill (/create-plan)
+    read-dev-log/SKILL.md            # command-skill (/read-dev-log)
+    project-memory/SKILL.md          # auto skill (proactive memory)
 ```
 
 Two ways to use the same idea:
 
-- **Commands** — explicit, on-demand. Install globally, available everywhere.
-- **Skill** — proactive. Reads `dev-log/index.md` before non-trivial work and
+- **Manual triggers** — explicit, on-demand. The user invokes them to save or
+  load memory.
+- **Proactive skill** — reads `dev-log/index.md` before non-trivial work and
   offers to persist new knowledge / leftover work near the end of a session.
 
-Use one or the other, or both (commands = manual, skill = automatic).
+Use one or the other, or both.
 
 ## The memory model
 
@@ -96,10 +105,36 @@ cp -r opencode/skills/project-memory ~/.config/opencode/skills/
 Then in any project: `/create-plan`, `/create-dev-log`, `/read-dev-log`, or let
 the skill act automatically.
 
-**opencode command differences.** opencode commands use a `template` body (the
-prompt that runs) with `$ARGUMENTS` for user input, plus an `agent:` frontmatter
-field that routes the command to a built-in mode (`build` for work, `plan` for
-planning).
+### Cursor
+
+Cursor has no separate "commands" concept — **skills fill both roles**. A skill
+with `disable-model-invocation: true` only activates on explicit invocation
+(`/create-dev-log`, like a slash command); a skill without it auto-loads from
+context (the proactive `project-memory`).
+
+**Global skills** (personal, available across all projects):
+
+```bash
+cp -r cursor/skills/* ~/.cursor/skills/
+```
+
+> **Important:** install to `~/.cursor/skills/`. Never write to
+> `~/.cursor/skills-cursor/` — that directory is reserved for Cursor's built-in
+> skills and is managed automatically.
+
+Then in any project: `/create-dev-log`, `/create-plan`, `/read-dev-log`, or let
+`project-memory` act automatically. Restart Cursor if skills don't appear.
+
+## How each agent maps to the same idea
+
+| Concept | Claude Code | opencode | Cursor |
+|---------|-------------|----------|--------|
+| Manual trigger | `~/.claude/commands/*.md` | `~/.config/opencode/command/*.md` | skill w/ `disable-model-invocation: true` |
+| Proactive skill | `<project>/.claude/skills/` | `~/.config/opencode/skills/` | `~/.cursor/skills/` |
+| Args to command | — | `$ARGUMENTS` | text after the `/` invocation |
+
+The `project-memory` skill content is identical across all three agents — only
+the install location and frontmatter conventions differ.
 
 ## License
 
